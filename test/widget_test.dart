@@ -1,6 +1,8 @@
+import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proyek_candiii/main.dart';
+import 'package:proyek_candiii/screens/profile_screen.dart';
 import 'package:proyek_candiii/screens/sign_in_screen.dart';
 import 'package:proyek_candiii/screens/sign_up_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,7 +55,7 @@ void main() {
     expect(prefs.getString('username'), isNull);
   });
 
-  testWidgets('sign up saves credentials and opens sign in', (
+  testWidgets('sign up encrypts credentials with AES and opens sign in', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -75,23 +77,45 @@ void main() {
 
     expect(find.text('Sign In destination'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('fullname'), 'Ada Lovelace');
-    expect(prefs.getString('username'), 'ada');
-    expect(prefs.getString('password'), 'StrongPass1!');
+    final storedFullname = prefs.getString('fullname')!;
+    final storedUsername = prefs.getString('username')!;
+    final storedPassword = prefs.getString('password')!;
+    final keyStr = prefs.getString('key')!;
+    final ivStr = prefs.getString('iv')!;
+
+    expect(storedFullname, isNot('Ada Lovelace'));
+    expect(storedUsername, isNot('ada'));
+    expect(storedPassword, isNot('StrongPass1!'));
+
+    final encrypter = encrypt.Encrypter(
+      encrypt.AES(encrypt.Key.fromBase64(keyStr)),
+    );
+    final iv = encrypt.IV.fromBase64(ivStr);
+    expect(encrypter.decrypt64(storedFullname, iv: iv), 'Ada Lovelace');
+    expect(encrypter.decrypt64(storedUsername, iv: iv), 'ada');
+    expect(encrypter.decrypt64(storedPassword, iv: iv), 'StrongPass1!');
   });
 
-  testWidgets('sign in checks saved credentials and opens main', (
+  testWidgets('sign in decrypts AES credentials and profile shows active user', (
     WidgetTester tester,
   ) async {
+    final key = encrypt.Key.fromLength(32);
+    final iv = encrypt.IV.fromLength(16);
+    final encrypter = encrypt.Encrypter(encrypt.AES(key));
+
     SharedPreferences.setMockInitialValues({
-      'username': 'ada',
-      'password': 'StrongPass1!',
+      'fullname': encrypter.encrypt('Ada Lovelace', iv: iv).base64,
+      'username': encrypter.encrypt('ada', iv: iv).base64,
+      'password': encrypter.encrypt('StrongPass1!', iv: iv).base64,
+      'key': key.base64,
+      'iv': iv.base64,
+      'favorite_Candi Borobudur': true,
     });
     await tester.pumpWidget(
       MaterialApp(
         initialRoute: '/signin',
         routes: {
-          '/': (context) => const Scaffold(body: Text('Main destination')),
+          '/': (context) => const ProfileScreen(),
           '/signin': (context) => const SignInScreen(),
           '/signup': (context) => const Scaffold(body: Text('Sign Up')),
         },
@@ -104,8 +128,11 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Main destination'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('isSignedIn'), isTrue);
+    expect(find.text(': ada'), findsOneWidget);
+    expect(find.text(': Ada Lovelace'), findsOneWidget);
+    expect(find.text(': 1'), findsOneWidget);
+    expect(find.text('Sign Out'), findsOneWidget);
   });
 }

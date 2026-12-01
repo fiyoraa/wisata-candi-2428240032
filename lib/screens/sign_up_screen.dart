@@ -1,3 +1,4 @@
+import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,13 +16,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _passwordController = TextEditingController();
   late final TapGestureRecognizer _signInRecognizer;
 
+  String _fullnameError = '';
+  String _usernameError = '';
   String _errorText = '';
   bool _obscurePassword = true;
 
   @override
   void initState() {
     super.initState();
-    _signInRecognizer = TapGestureRecognizer()..onTap = () {};
+    _signInRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        Navigator.pushReplacementNamed(context, '/signin');
+      };
   }
 
   Future<void> _signUp() async {
@@ -29,23 +35,51 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final username = _usernameController.text.trim();
     final password = _passwordController.text.trim();
 
+    final fullnameErr = fullname.isEmpty ? 'Nama lengkap harus diisi.' : '';
+    final usernameErr = username.isEmpty ? 'Nama pengguna harus diisi.' : '';
+    String passwordErr = '';
+
     if (password.length < 8 ||
         !password.contains(RegExp(r'[A-Z]')) ||
         !password.contains(RegExp(r'[a-z]')) ||
         !password.contains(RegExp(r'[0-9]')) ||
         !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+      passwordErr =
+          'Minimal 8 karakter, kombinasi [A-Z], '
+          '[a-z], [0-9], [!@#\$%^&*(),.?":{}|<>]';
+    }
+
+    if (fullnameErr.isNotEmpty ||
+        usernameErr.isNotEmpty ||
+        passwordErr.isNotEmpty) {
       setState(() {
-        _errorText =
-            'Minimal 8 karakter, kombinasi [A-Z], '
-            '[a-z], [0-9], [!@#\$%^&*(),.?":{}|<>]';
+        _fullnameError = fullnameErr;
+        _usernameError = usernameErr;
+        _errorText = passwordErr;
       });
       return;
     }
 
+    setState(() {
+      _fullnameError = '';
+      _usernameError = '';
+      _errorText = '';
+    });
+
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('fullname', fullname);
-    await prefs.setString('username', username);
-    await prefs.setString('password', password);
+    final key = encrypt.Key.fromLength(32);
+    final iv = encrypt.IV.fromLength(16);
+    final encrypter = encrypt.Encrypter(encrypt.AES(key));
+
+    final encryptedFullname = encrypter.encrypt(fullname, iv: iv);
+    final encryptedUsername = encrypter.encrypt(username, iv: iv);
+    final encryptedPassword = encrypter.encrypt(password, iv: iv);
+
+    await prefs.setString('fullname', encryptedFullname.base64);
+    await prefs.setString('username', encryptedUsername.base64);
+    await prefs.setString('password', encryptedPassword.base64);
+    await prefs.setString('key', key.base64);
+    await prefs.setString('iv', iv.base64);
 
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/signin');
@@ -75,17 +109,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 children: [
                   TextFormField(
                     controller: _fullnameController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Nama Lengkap',
-                      border: OutlineInputBorder(),
+                      errorText: _fullnameError.isNotEmpty
+                          ? _fullnameError
+                          : null,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _usernameController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Nama Pengguna',
-                      border: OutlineInputBorder(),
+                      errorText: _usernameError.isNotEmpty
+                          ? _usernameError
+                          : null,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 20),
