@@ -1,17 +1,22 @@
-# proyek_candiii
+# Wisata Candi
 
-A new Flutter project.
+Aplikasi mobile berbasis Flutter untuk menampilkan informasi candi-candi di Indonesia.
 
-## Getting Started
+## Fitur Utama
+- **Home**: Menampilkan daftar candi dalam tampilan *grid*.
+- **Search**: Mencari candi berdasarkan nama beserta tombol hapus pencarian.
+- **Detail Candi**: Menampilkan informasi lokasi, tahun dibangun, tipe, deskripsi, galeri foto, dan tombol favorit.
+- **Favorite**: Menyimpan dan menampilkan daftar candi favorit pengguna menggunakan `SharedPreferences`.
+- **Sign Up & Sign In**: Pendaftaran akun dengan validasi kata sandi serta autentikasi pengguna menggunakan enkripsi **AES** (`encrypt`).
+- **Profile**: Menampilkan data pengguna yang sedang masuk dan jumlah candi favorit.
 
-This project is a starting point for a Flutter application.
+## Cara Menjalankan Proyek
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. Unduh dependensi *package*:
+   ```bash
+   flutter pub get
+   ```
+2. Jalankan aplikasi:
+   ```bash
+   flutter run
+   ```
