@@ -102,11 +102,14 @@ class _SearchScreenState extends State<SearchScreen> {
                           padding: const EdgeInsets.all(8),
                           width: 100,
                           height: 100,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Image.asset(
-                              candi.imageAsset,
-                              fit: BoxFit.cover,
+                          child: Hero(
+                            tag: candi.imageAsset,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.asset(
+                                candi.imageAsset,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                         ),
