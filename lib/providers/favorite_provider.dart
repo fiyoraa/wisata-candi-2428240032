@@ -28,4 +28,13 @@ class FavoriteProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('favorite_$name', isFav);
   }
+
+  Future<void> clearAll() async {
+    _favorites.clear();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    for (final name in candiList.map((candi) => candi.name)) {
+      await prefs.remove('favorite_$name');
+    }
+  }
 }

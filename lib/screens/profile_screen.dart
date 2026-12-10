@@ -18,7 +18,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   String fullName = '';
-  String userName = '';
   String _profileImagePath = '';
   final ImagePicker _picker = ImagePicker();
 
@@ -84,10 +83,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final prefs = await SharedPreferences.getInstance();
 
     String decryptedFullName = '';
-    String decryptedUserName = '';
 
     final encryptedFullName = prefs.getString('fullname') ?? '';
-    final encryptedUserName = prefs.getString('username') ?? '';
     final keyString = prefs.getString('key') ?? '';
     final ivString = prefs.getString('iv') ?? '';
 
@@ -100,19 +97,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (encryptedFullName.isNotEmpty) {
           decryptedFullName = encrypter.decrypt64(encryptedFullName, iv: iv);
         }
-        if (encryptedUserName.isNotEmpty) {
-          decryptedUserName = encrypter.decrypt64(encryptedUserName, iv: iv);
-        }
       } catch (_) {
         decryptedFullName = '';
-        decryptedUserName = '';
       }
     }
 
     if (!mounted) return;
     setState(() {
       fullName = decryptedFullName;
-      userName = decryptedUserName;
     });
   }
 
@@ -131,9 +123,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await prefs.setString('password', '');
     await prefs.remove('profile_image_path');
     if (!mounted) return;
+    await context.read<FavoriteProvider>().clearAll();
+    if (!mounted) return;
     setState(() {
       fullName = '';
-      userName = '';
       _profileImagePath = '';
     });
   }
@@ -245,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ProfileInfoItem(
                     icon: Icons.lock,
                     label: 'Pengguna',
-                    value: userName,
+                    value: auth.username,
                     iconColor: Colors.amber,
                   ),
                   const SizedBox(height: 4),
