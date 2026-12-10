@@ -67,8 +67,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     });
 
     final prefs = await SharedPreferences.getInstance();
-    final key = encrypt.Key.fromLength(32);
-    final iv = encrypt.IV.fromLength(16);
+    final key = encrypt.Key.fromSecureRandom(32);
+    final iv = encrypt.IV.fromSecureRandom(16);
     final encrypter = encrypt.Encrypter(encrypt.AES(key));
 
     final encryptedFullname = encrypter.encrypt(fullname, iv: iv);

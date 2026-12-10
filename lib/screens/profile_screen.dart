@@ -87,6 +87,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> signOut() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isSignedIn', false);
+    await prefs.setString('fullname', '');
+    await prefs.setString('username', '');
+    await prefs.setString('password', '');
     if (!mounted) return;
     setState(() {
       isSignedIn = false;
