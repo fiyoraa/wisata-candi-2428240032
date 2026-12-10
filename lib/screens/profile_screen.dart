@@ -4,6 +4,7 @@ import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:proyek_candiii/providers/auth_provider.dart';
 import 'package:proyek_candiii/providers/favorite_provider.dart';
 import 'package:proyek_candiii/widgets/profile_info_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +17,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool isSignedIn = false;
   String fullName = '';
   String userName = '';
   String _profileImagePath = '';
@@ -82,17 +82,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadUserData() async {
     final prefs = await SharedPreferences.getInstance();
-    final signedIn = prefs.getBool('isSignedIn') ?? false;
-
-    if (!signedIn) {
-      if (!mounted) return;
-      setState(() {
-        isSignedIn = false;
-        fullName = '';
-        userName = '';
-      });
-      return;
-    }
 
     String decryptedFullName = '';
     String decryptedUserName = '';
@@ -122,7 +111,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (!mounted) return;
     setState(() {
-      isSignedIn = true;
       fullName = decryptedFullName;
       userName = decryptedUserName;
     });
@@ -144,7 +132,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await prefs.remove('profile_image_path');
     if (!mounted) return;
     setState(() {
-      isSignedIn = false;
       fullName = '';
       userName = '';
       _profileImagePath = '';
@@ -200,6 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final favoriteCount = context.watch<FavoriteProvider>().count;
 
     return Scaffold(
@@ -239,7 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                             ),
                           ),
-                          if (isSignedIn)
+                          if (auth.isSignedIn)
                             IconButton(
                               onPressed: _showPicker,
                               icon: Icon(
@@ -267,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.person,
                     label: 'Nama',
                     value: fullName,
-                    showEditIcon: isSignedIn,
+                    showEditIcon: auth.isSignedIn,
                     onEditPressed: _editFullName,
                     iconColor: Colors.blue,
                   ),
@@ -283,9 +271,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 4),
                   Divider(color: Colors.deepPurple[100]),
                   const SizedBox(height: 20),
-                  isSignedIn
+                  auth.isSignedIn
                       ? TextButton(
-                          onPressed: signOut,
+                          onPressed: () async {
+                            await signOut();
+                            if (!context.mounted) return;
+                            context.read<AuthProvider>().signOut();
+                          },
                           child: const Text('Sign Out'),
                         )
                       : TextButton(

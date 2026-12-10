@@ -1,6 +1,8 @@
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:proyek_candiii/providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -102,6 +104,7 @@ class _SignInScreenState extends State<SignInScreen> {
     });
     await prefs.setBool('isSignedIn', true);
     if (!mounted) return;
+    context.read<AuthProvider>().signIn(enteredUsername);
     Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
   }
 

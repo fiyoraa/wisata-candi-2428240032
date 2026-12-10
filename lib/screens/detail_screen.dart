@@ -2,8 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:proyek_candiii/models/candi.dart';
+import 'package:proyek_candiii/providers/auth_provider.dart';
 import 'package:proyek_candiii/providers/favorite_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class DetailScreen extends StatefulWidget {
   final Candi candi;
@@ -14,23 +14,9 @@ class DetailScreen extends StatefulWidget {
 }
 
 class _DetailScreenState extends State<DetailScreen> {
-  bool isSignedIn = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkSignInStatus();
-  }
-
-  Future<void> _checkSignInStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    final signedIn = prefs.getBool('isSignedIn') ?? false;
-    if (!mounted) return;
-    setState(() => isSignedIn = signedIn);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final isFav = context
         .watch<FavoriteProvider>()
         .isFavorite(widget.candi.name);
@@ -99,7 +85,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       ),
                       IconButton(
                         onPressed: () {
-                          if (!isSignedIn) {
+                          if (!auth.isSignedIn) {
                             Navigator.pushNamed(context, '/signin');
                             return;
                           }
@@ -108,10 +94,10 @@ class _DetailScreenState extends State<DetailScreen> {
                           );
                         },
                         icon: Icon(
-                          isSignedIn && isFav
+                          auth.isSignedIn && isFav
                               ? Icons.favorite
                               : Icons.favorite_border,
-                          color: isSignedIn && isFav ? Colors.red : null,
+                          color: auth.isSignedIn && isFav ? Colors.red : null,
                         ),
                       ),
                     ],
