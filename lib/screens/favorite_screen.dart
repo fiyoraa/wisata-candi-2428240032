@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:proyek_candiii/data/candi_data.dart';
-import 'package:proyek_candiii/models/candi.dart';
+import 'package:proyek_candiii/providers/favorite_provider.dart';
 import 'package:proyek_candiii/screens/detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,30 +14,30 @@ class FavoriteScreen extends StatefulWidget {
 
 class _FavoriteScreenState extends State<FavoriteScreen> {
   bool _isSignedIn = false;
-  List<Candi> _favoriteCandis = [];
 
   @override
   void initState() {
     super.initState();
-    _loadFavorites();
+    _loadSignInStatus();
   }
 
-  Future<void> _loadFavorites() async {
+  Future<void> _loadSignInStatus() async {
     final prefs = await SharedPreferences.getInstance();
     final signedIn = prefs.getBool('isSignedIn') ?? false;
-    final favorites = candiList
-        .where((candi) => prefs.getBool('favorite_${candi.name}') ?? false)
-        .toList();
 
     if (!mounted) return;
     setState(() {
       _isSignedIn = signedIn;
-      _favoriteCandis = favorites;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final favorites = context.watch<FavoriteProvider>();
+    final favoriteCandis = candiList
+        .where((candi) => favorites.isFavorite(candi.name))
+        .toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Candi Favorit')),
       body: !_isSignedIn
@@ -46,23 +47,20 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                 child: const Text('Sign In untuk melihat favorit'),
               ),
             )
-          : _favoriteCandis.isEmpty
+          : favoriteCandis.isEmpty
           ? const Center(child: Text('Belum ada candi favorit'))
           : ListView.builder(
-              itemCount: _favoriteCandis.length,
+              itemCount: favoriteCandis.length,
               itemBuilder: (context, index) {
-                final candi = _favoriteCandis[index];
+                final candi = favoriteCandis[index];
                 return InkWell(
-                  onTap: () async {
-                    await Navigator.push(
+                  onTap: () {
+                    Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => DetailScreen(candi: candi),
                       ),
                     );
-                    if (mounted) {
-                      await _loadFavorites();
-                    }
                   },
                   child: Card(
                     margin: const EdgeInsets.symmetric(

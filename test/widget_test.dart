@@ -1,18 +1,31 @@
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:proyek_candiii/main.dart';
+import 'package:proyek_candiii/providers/auth_provider.dart';
+import 'package:proyek_candiii/providers/favorite_provider.dart';
 import 'package:proyek_candiii/screens/profile_screen.dart';
 import 'package:proyek_candiii/screens/sign_in_screen.dart';
 import 'package:proyek_candiii/screens/sign_up_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Widget wrapWithProviders(Widget child) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => FavoriteProvider()..load()),
+      ChangeNotifierProvider(create: (_) => AuthProvider()..load()),
+    ],
+    child: child,
+  );
+}
 
 void main() {
   testWidgets('main screen switches between navigation tabs', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(wrapWithProviders(const MyApp()));
     await tester.pumpAndSettle();
 
     expect(find.byType(GridView), findsOneWidget);
@@ -112,13 +125,15 @@ void main() {
       'favorite_Candi Borobudur': true,
     });
     await tester.pumpWidget(
-      MaterialApp(
-        initialRoute: '/signin',
-        routes: {
-          '/': (context) => const ProfileScreen(),
-          '/signin': (context) => const SignInScreen(),
-          '/signup': (context) => const Scaffold(body: Text('Sign Up')),
-        },
+      wrapWithProviders(
+        MaterialApp(
+          initialRoute: '/signin',
+          routes: {
+            '/': (context) => const ProfileScreen(),
+            '/signin': (context) => const SignInScreen(),
+            '/signup': (context) => const Scaffold(body: Text('Sign Up')),
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();

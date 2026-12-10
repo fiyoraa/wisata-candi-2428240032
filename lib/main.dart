@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:proyek_candiii/providers/auth_provider.dart';
+import 'package:proyek_candiii/providers/favorite_provider.dart';
 import 'package:proyek_candiii/screens/favorite_screen.dart';
 import 'package:proyek_candiii/screens/home_screen.dart';
 import 'package:proyek_candiii/screens/profile_screen.dart';
@@ -6,7 +9,17 @@ import 'package:proyek_candiii/screens/search_screen.dart';
 import 'package:proyek_candiii/screens/sign_in_screen.dart';
 import 'package:proyek_candiii/screens/sign_up_screen.dart';
 
-void main() => runApp(const MyApp());
+void main() {
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => FavoriteProvider()..load()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()..load()),
+      ],
+      child: const MyApp(),
+    ),
+  );
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

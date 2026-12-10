@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:proyek_candiii/models/candi.dart';
+import 'package:proyek_candiii/providers/favorite_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DetailScreen extends StatefulWidget {
@@ -12,14 +14,12 @@ class DetailScreen extends StatefulWidget {
 }
 
 class _DetailScreenState extends State<DetailScreen> {
-  bool isFavorite = false;
   bool isSignedIn = false;
 
   @override
   void initState() {
     super.initState();
     _checkSignInStatus();
-    _loadFavoriteStatus();
   }
 
   Future<void> _checkSignInStatus() async {
@@ -29,30 +29,12 @@ class _DetailScreenState extends State<DetailScreen> {
     setState(() => isSignedIn = signedIn);
   }
 
-  Future<void> _loadFavoriteStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    final favorite = prefs.getBool('favorite_${widget.candi.name}') ?? false;
-    if (!mounted) return;
-    setState(() => isFavorite = favorite);
-  }
-
-  Future<void> _toggleFavorite() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    if (!isSignedIn) {
-      if (!mounted) return;
-      Navigator.pushNamed(context, '/signin');
-      return;
-    }
-
-    final favoriteStatus = !isFavorite;
-    await prefs.setBool('favorite_${widget.candi.name}', favoriteStatus);
-    if (!mounted) return;
-    setState(() => isFavorite = favoriteStatus);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final isFav = context
+        .watch<FavoriteProvider>()
+        .isFavorite(widget.candi.name);
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -116,12 +98,20 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                       ),
                       IconButton(
-                        onPressed: _toggleFavorite,
+                        onPressed: () {
+                          if (!isSignedIn) {
+                            Navigator.pushNamed(context, '/signin');
+                            return;
+                          }
+                          context.read<FavoriteProvider>().toggle(
+                            widget.candi.name,
+                          );
+                        },
                         icon: Icon(
-                          isSignedIn && isFavorite
+                          isSignedIn && isFav
                               ? Icons.favorite
                               : Icons.favorite_border,
-                          color: isSignedIn && isFavorite ? Colors.red : null,
+                          color: isSignedIn && isFav ? Colors.red : null,
                         ),
                       ),
                     ],

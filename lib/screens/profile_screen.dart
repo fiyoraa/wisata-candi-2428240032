@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:proyek_candiii/data/candi_data.dart';
+import 'package:provider/provider.dart';
+import 'package:proyek_candiii/providers/favorite_provider.dart';
 import 'package:proyek_candiii/widgets/profile_info_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,7 +19,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool isSignedIn = false;
   String fullName = '';
   String userName = '';
-  int favoriteCandiCount = 0;
   String _profileImagePath = '';
   final ImagePicker _picker = ImagePicker();
 
@@ -90,7 +90,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         isSignedIn = false;
         fullName = '';
         userName = '';
-        favoriteCandiCount = 0;
       });
       return;
     }
@@ -121,16 +120,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     }
 
-    final favCount = candiList
-        .where((candi) => prefs.getBool('favorite_${candi.name}') ?? false)
-        .length;
-
     if (!mounted) return;
     setState(() {
       isSignedIn = true;
       fullName = decryptedFullName;
       userName = decryptedUserName;
-      favoriteCandiCount = favCount;
     });
   }
 
@@ -153,7 +147,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isSignedIn = false;
       fullName = '';
       userName = '';
-      favoriteCandiCount = 0;
       _profileImagePath = '';
     });
   }
@@ -207,6 +200,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final favoriteCount = context.watch<FavoriteProvider>().count;
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Stack(
@@ -282,7 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ProfileInfoItem(
                     icon: Icons.favorite,
                     label: 'Favorit',
-                    value: favoriteCandiCount > 0 ? '$favoriteCandiCount' : '',
+                    value: favoriteCount > 0 ? '$favoriteCount' : '',
                     iconColor: Colors.red,
                   ),
                   const SizedBox(height: 4),
