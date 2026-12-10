@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:encrypt/encrypt.dart' as encrypt;
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proyek_candiii/data/candi_data.dart';
 import 'package:proyek_candiii/widgets/profile_info_item.dart';
@@ -16,11 +19,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String fullName = '';
   String userName = '';
   int favoriteCandiCount = 0;
+  String _profileImagePath = '';
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
+    _loadProfileImage();
+  }
+
+  Future<void> _loadProfileImage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final path = prefs.getString('profile_image_path') ?? '';
+    if (!mounted) return;
+    setState(() {
+      _profileImagePath = path;
+    });
+  }
+
+  Future<void> _getImage(ImageSource source) async {
+    final pickedFile = await _picker.pickImage(source: source);
+    if (pickedFile != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('profile_image_path', pickedFile.path);
+      if (!mounted) return;
+      setState(() {
+        _profileImagePath = pickedFile.path;
+      });
+    }
+  }
+
+  void _showPicker() {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text('Image Source')),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _getImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Camera'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _getImage(ImageSource.camera);
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _loadUserData() async {
@@ -90,12 +147,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await prefs.setString('fullname', '');
     await prefs.setString('username', '');
     await prefs.setString('password', '');
+    await prefs.remove('profile_image_path');
     if (!mounted) return;
     setState(() {
       isSignedIn = false;
       fullName = '';
       userName = '';
       favoriteCandiCount = 0;
+      _profileImagePath = '';
     });
   }
 
@@ -176,16 +235,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               shape: BoxShape.circle,
                             ),
-                            child: const CircleAvatar(
+                            child: CircleAvatar(
                               radius: 50,
-                              backgroundImage: AssetImage(
-                                'images/placeholder_image.png',
-                              ),
+                              backgroundImage: _profileImagePath.isNotEmpty
+                                  ? FileImage(File(_profileImagePath))
+                                  : const AssetImage(
+                                      'images/placeholder_image.png',
+                                    ),
                             ),
                           ),
                           if (isSignedIn)
                             IconButton(
-                              onPressed: () {},
+                              onPressed: _showPicker,
                               icon: Icon(
                                 Icons.camera_alt,
                                 color: Colors.deepPurple[50],
